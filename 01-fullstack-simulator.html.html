@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Example 1: Full Stack Request–API–DB Simulator | CET138</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2f8;
+      --text: #18202c;
+      --muted: #546175;
+      --border: #d7dfec;
+      --accent: #2563eb;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --code-bg: #111827;
+      --code-fg: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .topbar a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .topbar a:hover { text-decoration: underline; }
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 2.5rem;
+    }
+    .intro {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .intro h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.45rem;
+    }
+    .intro p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 0.85rem 1rem;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .panel-body {
+      padding: 1rem;
+      display: grid;
+      gap: 0.9rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+    input, select {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    button {
+      padding: 0.48rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-warn { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+    .btn-ghost { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .btn-sm { padding: 0.25rem 0.55rem; font-size: 0.78rem; }
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+    .task-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .status-ok { background: var(--ok-bg); color: var(--ok); }
+    .status-err { background: var(--err-bg); color: var(--err); }
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 0.75rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+    .db-table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.45rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: var(--surface-alt); }
+    .feedback {
+      font-size: 0.85rem;
+      padding: 0.5rem 0.7rem;
+      border-radius: 6px;
+    }
+    @media (max-width: 980px) {
+      .stack-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="../index.html#section-fullstack">← Back to Portfolio (Section 1: Full Stack)</a>
+    <nav aria-label="Other working examples">
+      <a href="02-html-semantic-cv.html">Next: HTML Demo →</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Working Example 1: Full Stack Request → API → Database Simulator</h1>
+      <p>
+        <strong>How it works:</strong> Interact with the Client UI on the left. Every action dispatches a simulated
+        HTTP request (<code>GET</code>, <code>POST</code>, <code>PATCH</code>, or <code>DELETE</code>) to a
+        JavaScript API router in the middle panel, which validates input, chooses an HTTP status code, and reads or
+        writes rows inside a persistent <code>localStorage</code> database table on the right.
+      </p>
+    </section>
+
+    <div class="stack-grid">
+      <!-- LAYER 1: CLIENT -->
+      <section class="panel" aria-label="Client Frontend Layer">
+        <div class="panel-head">
+          <h2>1. Client (Browser UI)</h2>
+          <span class="tag">Frontend</span>
+        </div>
+        <div class="panel-body">
+          <form id="task-form" novalidate>
+            <div>
+              <label for="task-title">Task Title</label>
+              <input id="task-title" type="text" placeholder="e.g. Build login API route">
+            </div>
+            <div style="margin-top: 0.65rem;">
+              <label for="task-priority">Priority</label>
+              <select id="task-priority">
+                <option value="High">High</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <div class="btn-row" style="margin-top: 0.8rem;">
+              <button class="btn-primary" type="submit">Send POST /api/tasks</button>
+              <button id="btn-bad-req" class="btn-warn" type="button">Send Invalid Request</button>
+            </div>
+          </form>
+
+          <div id="client-feedback" class="feedback" hidden></div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+              <strong style="font-size:0.88rem;">Rendered Task List</strong>
+              <button id="btn-refresh" class="btn-ghost btn-sm" type="button">GET /api/tasks</button>
+            </div>
+            <ul id="task-list" class="task-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAYER 2: SERVER / API -->
+      <section class="panel" aria-label="Server API Layer">
+        <div class="panel-head">
+          <h2>2. Server &amp; REST API</h2>
+          <span class="tag">Backend Logic</span>
+        </div>
+        <div class="panel-body">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:0.88rem;">Last HTTP Exchange</strong>
+            <span id="http-status" class="status-pill status-ok">200 OK</span>
+          </div>
+          <div>
+            <strong style="font-size:0.82rem; color:var(--muted);">Incoming Request</strong>
+            <pre id="req-log"></pre>
+          </div>
+          <div>
+            <strong style="font-size:0.82rem; color:var(--muted);">Server Validation &amp; JSON Response</strong>
+            <pre id="res-log"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAYER 3: DATABASE -->
+      <section class="panel" aria-label="Database Persistence Layer">
+        <div class="panel-head">
+          <h2>3. Database (tasks table)</h2>
+          <span class="tag">Persistence</span>
+        </div>
+        <div class="panel-body">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.84rem; color:var(--muted);">Persisted in <code>localStorage</code></span>
+            <button id="btn-reset-db" class="btn-ghost btn-sm" type="button">Reset Seed Data</button>
+          </div>
+          <div class="db-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">id</th>
+                  <th scope="col">title</th>
+                  <th scope="col">priority</th>
+                  <th scope="col">done</th>
+                </tr>
+              </thead>
+              <tbody id="db-rows"></tbody>
+            </table>
+          </div>
+          <div>
+            <strong style="font-size:0.82rem; color:var(--muted);">Executed SQL Equivalent</strong>
+            <pre id="sql-log"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const DB_KEY = "cet138-fullstack-tasks-v1";
+      const SEED_DATA = [
+        { id: 1, title: "Design PostgreSQL schema", priority: "High", done: true },
+        { id: 2, title: "Create Express /api/tasks route", priority: "High", done: false },
+        { id: 3, title: "Connect fetch() form in frontend", priority: "Medium", done: false }
+      ];
+
+      // --- Simulated Database Layer ---
+      function readTable() {
+        try {
+          const raw = localStorage.getItem(DB_KEY);
+          if (!raw) {
+            localStorage.setItem(DB_KEY, JSON.stringify(SEED_DATA));
+            return structuredClone(SEED_DATA);
+          }
+          return JSON.parse(raw);
+        } catch (err) {
+          return structuredClone(SEED_DATA);
+        }
+      }
+
+      function writeTable(rows) {
+        try {
+          localStorage.setItem(DB_KEY, JSON.stringify(rows));
+        } catch (err) {
+          // Ignore storage quota errors
+        }
+      }
+
+      // --- Simulated Server / API Router ---
+      function apiRouter(method, endpoint, body) {
+        const rows = readTable();
+
+        if (method === "GET" && endpoint === "/api/tasks") {
+          return {
+            status: 200,
+            statusText: "200 OK",
+            sql: "SELECT id, title, priority, done FROM tasks ORDER BY id ASC;",
+            response: { ok: true, count: rows.length, data: rows }
+          };
+        }
+
+        if (method === "POST" && endpoint === "/api/tasks") {
+          const title = String((body && body.title) || "").trim();
+          const priority = (body && body.priority) || "Medium";
+
+          if (title.length < 3) {
+            return {
+              status: 400,
+              statusText: "400 Bad Request",
+              sql: "-- Query skipped: server validation failed",
+              response: { ok: false, error: "Validation failed: 'title' must be at least 3 characters." }
+            };
+          }
+
+          const nextId = rows.length ? Math.max(...rows.map((r) => r.id)) + 1 : 1;
+          const created = { id: nextId, title, priority, done: false };
+          rows.push(created);
+          writeTable(rows);
+
+          return {
+            status: 201,
+            statusText: "201 Created",
+            sql: `INSERT INTO tasks (title, priority, done) VALUES ('${title.replace(/'/g, "''")}', '${priority}', false);`,
+            response: { ok: true, data: created }
+          };
+        }
+
+        if (method === "PATCH" && endpoint.startsWith("/api/tasks/")) {
+          const id = Number(endpoint.split("/").pop());
+          const target = rows.find((r) => r.id === id);
+          if (!target) {
+            return {
+              status: 404,
+              statusText: "404 Not Found",
+              sql: `SELECT * FROM tasks WHERE id = ${id}; -- 0 rows`,
+              response: { ok: false, error: `Task #${id} not found.` }
+            };
+          }
+          target.done = !target.done;
+          writeTable(rows);
+          return {
+            status: 200,
+            statusText: "200 OK",
+            sql: `UPDATE tasks SET done = ${target.done} WHERE id = ${id};`,
+            response: { ok: true, data: target }
+          };
+        }
+
+        if (method === "DELETE" && endpoint.startsWith("/api/tasks/")) {
+          const id = Number(endpoint.split("/").pop());
+          const nextRows = rows.filter((r) => r.id !== id);
+          if (nextRows.length === rows.length) {
+            return {
+              status: 404,
+              statusText: "404 Not Found",
+              sql: `DELETE FROM tasks WHERE id = ${id}; -- 0 rows affected`,
+              response: { ok: false, error: `Task #${id} not found.` }
+            };
+          }
+          writeTable(nextRows);
+          return {
+            status: 200,
+            statusText: "200 OK",
+            sql: `DELETE FROM tasks WHERE id = ${id};`,
+            response: { ok: true, deletedId: id }
+          };
+        }
+
+        return {
+          status: 404,
+          statusText: "404 Not Found",
+          sql: "-- No matching route",
+          response: { ok: false, error: "Route not found." }
+        };
+      }
+
+      // --- Client DOM References & Renderers ---
+      const form = document.getElementById("task-form");
+      const titleInput = document.getElementById("task-title");
+      const priorityInput = document.getElementById("task-priority");
+      const listEl = document.getElementById("task-list");
+      const dbRowsEl = document.getElementById("db-rows");
+      const reqLogEl = document.getElementById("req-log");
+      const resLogEl = document.getElementById("res-log");
+      const sqlLogEl = document.getElementById("sql-log");
+      const statusEl = document.getElementById("http-status");
+      const feedbackEl = document.getElementById("client-feedback");
+
+      function renderDatabaseTable() {
+        const rows = readTable();
+        dbRowsEl.innerHTML = "";
+        rows.forEach((row) => {
+          const tr = document.createElement("tr");
+          [row.id, row.title, row.priority, String(row.done)].forEach((val) => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          });
+          dbRowsEl.appendChild(tr);
+        });
+      }
+
+      function renderClientList() {
+        const rows = readTable();
+        listEl.innerHTML = "";
+        if (!rows.length) {
+          const li = document.createElement("li");
+          li.className = "task-item";
+          li.textContent = "No tasks in database yet.";
+          listEl.appendChild(li);
+          return;
+        }
+        rows.forEach((row) => {
+          const li = document.createElement("li");
+          li.className = "task-item" + (row.done ? " done" : "");
+
+          const left = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "task-title";
+          title.textContent = row.title;
+          const meta = document.createElement("small");
+          meta.style.color = "var(--muted)";
+          meta.textContent = `#${row.id} · ${row.priority}`;
+          left.append(title, meta);
+
+          const actions = document.createElement("div");
+          actions.className = "btn-row";
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "btn-ghost btn-sm";
+          toggleBtn.dataset.action = "toggle";
+          toggleBtn.dataset.id = String(row.id);
+          toggleBtn.textContent = row.done ? "Undo" : "Done";
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-ghost btn-sm";
+          delBtn.dataset.action = "delete";
+          delBtn.dataset.id = String(row.id);
+          delBtn.textContent = "Delete";
+
+          actions.append(toggleBtn, delBtn);
+          li.append(left, actions);
+          listEl.appendChild(li);
+        });
+      }
+
+      function dispatchRequest(method, endpoint, body) {
+        const result = apiRouter(method, endpoint, body);
+        const isOk = result.status >= 200 && result.status < 300;
+
+        statusEl.textContent = result.statusText;
+        statusEl.className = "status-pill " + (isOk ? "status-ok" : "status-err");
+
+        reqLogEl.textContent = JSON.stringify(
+          { method, endpoint, headers: { "Content-Type": "application/json" }, body: body || null },
+          null,
+          2
+        );
+        resLogEl.textContent = JSON.stringify(result.response, null, 2);
+        sqlLogEl.textContent = result.sql;
+
+        feedbackEl.hidden = false;
+        feedbackEl.className = "feedback " + (isOk ? "status-ok" : "status-err");
+        feedbackEl.textContent = isOk
+          ? `Server returned ${result.statusText}`
+          : `Error (${result.statusText}): ${result.response.error}`;
+
+        renderDatabaseTable();
+        renderClientList();
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        dispatchRequest("POST", "/api/tasks", {
+          title: titleInput.value,
+          priority: priorityInput.value
+        });
+        if (titleInput.value.trim().length >= 3) {
+          titleInput.value = "";
+        }
+      });
+
+      document.getElementById("btn-bad-req").addEventListener("click", () => {
+        dispatchRequest("POST", "/api/tasks", { title: "Hi", priority: "High" });
+      });
+
+      document.getElementById("btn-refresh").addEventListener("click", () => {
+        dispatchRequest("GET", "/api/tasks", null);
+      });
+
+      document.getElementById("btn-reset-db").addEventListener("click", () => {
+        writeTable(structuredClone(SEED_DATA));
+        dispatchRequest("GET", "/api/tasks", null);
+      });
+
+      listEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === "toggle") {
+          dispatchRequest("PATCH", `/api/tasks/${id}`, { toggle: true });
+        } else if (btn.dataset.action === "delete") {
+          dispatchRequest("DELETE", `/api/tasks/${id}`, null);
+        }
+      });
+
+      // Initial load triggers GET /api/tasks
+      dispatchRequest("GET", "/api/tasks", null);
+    })();
+  </script>
+</body>
+</html>
